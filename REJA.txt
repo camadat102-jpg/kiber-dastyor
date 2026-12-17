@@ -1,0 +1,535 @@
+================================================================================
+                    KIBER DASTYOR — LOYIHA REJASI
+================================================================================
+Lokal AI agent — Windows 10/11, RTX 4060 8GB VRAM, 16GB DDR5 RAM
+100% bepul, 100% lokal
+Versiya: 1.0
+Sana: 2026
+================================================================================
+
+MUNDARIJA
+---------
+1. Loyiha maqsadi
+2. Tizim talablari
+3. Papka strukturasi
+4. Ishlash bosqichlari (Roadmap)
+5. Arxitektura diagrammasi
+6. Promptlar (system)
+7. Buyruqlar ro'yxati (Intent map)
+8. Xavfsizlik qoidalari
+9. Resurs boshqaruvi (VRAM/RAM)
+10. Test rejasi
+11. Kengaytmalar (kelajak)
+12. Muammolar va yechimlar (FAQ)
+13. Xulosa
+
+
+================================================================================
+1. LOYIHA MAQSADI
+================================================================================
+
+KIBER DASTYOR — Windows 10/11 uchun 100% bepul, 100% lokal ishlaydigan
+shaxsiy AI agent.
+
+ASOSIY IMKONIYATLAR:
+- Ovozli boshqaruv (o'zbek tilida) — faster-whisper STT + edge-tts TTS
+- Ko'rish — ekran skrinshoti + gemma3 vision tahlil
+- Qo'l — dastur ochish/yopish, Telegram boshqarish, terminal buyruqlari
+- Xotira — sqlite3 (sozlamalar, tarix, eslatmalar)
+- Telegram — fayl/skrinshot yuborish
+- Ko'p qadamli agent — kod yozish, loyiha yaratish, hisobot saqlash
+- Resurs tejash — VRAM/RAM bo'shatish, lazy loading
+
+CHEKLOVLAR:
+- Internet faqat edge-tts (TTS) va duckduckgo-search (qidiruv) uchun
+- LLM, STT, vision — hammasi lokal
+- Xavfli buyruqlar tasdiq talab qiladi
+
+
+================================================================================
+2. TIZIM TALABLARI
+================================================================================
+
+MINIMAL:
+- OS: Windows 10 64-bit
+- GPU: 6GB VRAM
+- RAM: 12GB
+- Python: 3.11
+- Disk: 15GB bo'sh
+- Ollama: 0.4+
+
+TAVSIYA (sizning konfiguratsiyangiz):
+- OS: Windows 11
+- GPU: RTX 4060 8GB VRAM
+- RAM: 16GB DDR5
+- Python: 3.11 (venv)
+- Disk: 25GB bo'sh
+- Ollama: eng yangi
+
+MODEL BYUDJETI (16GB RAM + 8GB VRAM):
+- qwen2.5:7b        — 4.7GB — to'liq GPU — asosiy chat/kod
+- gemma3:12b        — 8.1GB — GPU+CPU offload — chuqur vision
+- gemma3:4b         — 3.3GB — to'liq GPU — tez vision (alternativa)
+- faster-whisper small — ~500MB — CPU (lazy) — o'zbekcha STT
+
+
+================================================================================
+3. PAPKA STRUKTURASI
+================================================================================
+
+C:\kiber_dastyor\
+|
++-- start.bat                  Ishga tushirish (venv + .env + Ollama + main)
++-- setup_env.py               .env interaktiv sozlovchi
++-- make_zip.py                Loyihani ZIP ga yig'ish
++-- main.py                    Asosiy orkestrator (CLI loop)
++-- config.py                  .env -> Python konstantalar
+|
++-- core\                      (kelajakda refactor uchun)
+|   +-- ollama_client.py       Ollama API (chat, vision, unload)
+|   +-- voice_module.py        STT (whisper) + TTS (edge-tts)
+|   +-- vision_module.py       Skrinshot (mss)
+|   +-- system_control.py      Dasturlar, jarayonlar, gaming, backup
+|   +-- memory_module.py       sqlite3 (settings, history, notes)
+|   +-- telegram_module.py     sendMessage/Document/Photo
+|   +-- task_executor.py       ReAct agent (ko'p qadamli vazifa)
+|
++-- prompts\                   (ixtiyoriy, promptlarni ajratish uchun)
+|   +-- system_chat.txt
+|   +-- system_agent.txt
+|   +-- system_vision.txt
+|   +-- system_log.txt
+|   +-- system_telegram.txt
+|
++-- reports\                   Agent yaratgan hisobotlar (.md/.txt)
++-- backups\                   Zahira nusxalar (.zip)
++-- logs\                      Dastur loglari
+|
++-- .env                       Maxfiy sozlamalar (gitignore)
++-- .env.example               Namuna
++-- .gitignore
++-- requirements.txt
++-- REJA.txt                   Shu fayl
++-- memory.db                  sqlite3 (gitignore)
+
+ESLATMA: Hozirgi kodda hamma modul ildizda. core\ ga ko'chirish uchun
+importlarni "from core.ollama_client import ..." qilib o'zgartirish kerak.
+
+
+================================================================================
+4. ISHLASH BOSQICHLARI (ROADMAP)
+================================================================================
+
+BOSQICH 0 — TAYYORGARLIK (30 daqiqa)
+[ ] Python 3.11 o'rnatilgan
+[ ] Ollama o'rnatilgan va "ollama serve" ishlaydi
+[ ] ollama pull qwen2.5:7b
+[ ] ollama pull gemma3:12b (yoki gemma3:4b)
+[ ] Mikrofon ruxsati yoqilgan
+
+BOSQICH 1 — O'RNATISH (10 daqiqa)
+[ ] Loyiha papkasini yaratish: C:\kiber_dastyor
+[ ] Barcha fayllarni joylashtirish
+[ ] start.bat ishga tushirish
+[ ] setup_env.py so'rovlariga javob berish
+[ ] Birinchi salomlashuvni eshitish
+
+BOSQICH 2 — ASOSIY TEST (15 daqiqa)
+[ ] "tizim holati" -> CPU/RAM ko'rsatadi
+[ ] "notepad och" -> Notepad ochiladi
+[ ] "skrinshot" -> PNG yaratiladi
+[ ] "skrinshot tahlil" -> vision ishlaydi
+[ ] "qidir python tutorial" -> DuckDuckGo natijalari
+[ ] "voice" -> 5 soniya gapirib, STT ishlaydi
+[ ] "uxla" -> VRAM/RAM bo'shatiladi
+[ ] "stop" -> dastur chiqadi
+
+BOSQICH 3 — TELEGRAM TEST (10 daqiqa)
+[ ] BotFather'dan token olingan
+[ ] @userinfobot dan user ID olingan
+[ ] .env to'ldirilgan
+[ ] "telegram file C:\path\test.txt" -> fayl keladi
+[ ] "telegram photo screenshot_....png" -> rasm keladi
+
+BOSQICH 4 — AGENT TEST (20 daqiqa)
+[ ] "loyiha yarat: oddiy Flask hello world" -> fayllar yaratiladi
+[ ] "hisobot yoz: bugungi ishlar" -> reports\ da .md
+[ ] "zahira" -> backups\ da .zip
+[ ] "taymer 30 sekund dam" -> 30 soniyada signal
+
+BOSQICH 5 — OPTIMALLASHTIRISH (ixtiyoriy)
+[ ] VISION_MODEL=gemma3:4b ga o'tish (tezlik)
+[ ] keep_alive ni "2m" qilish (RAM tejash)
+[ ] MAX_STEPS=15 qo'shish
+[ ] Telegram polling qo'shish (qabul qilish)
+[ ] Doimiy wake-word tinglash
+
+
+================================================================================
+5. ARXITEKTURA DIAGRAMMASI
+================================================================================
+
++-------------------------------------------------------------+
+|                        FOYDALANUVCHI                        |
+|              (Terminal / Ovoz / Telegram)                   |
++--------------------------+----------------------------------+
+                           |
+                           v
++-------------------------------------------------------------+
+|                       main.py (Dispatcher)                  |
+|  +----------+ +----------+ +----------+ +---------------+  |
+|  |  Regex   | |  Voice   | | Telegram | |  AgentExecutor|  |
+|  |  intent  | |  input   | |  output  | |  (ReAct loop) |  |
+|  +----+-----+ +----+-----+ +----+-----+ +-------+-------+  |
++-------+------------+------------+---------------+----------+
+        |            |            |               |
+        v            v            v               v
++-------------+ +---------+ +----------+ +-----------------+
+|system_control| |voice_   | |telegram_ | |  ollama_client  |
+| - open_app  | |module   | |module    | |  - chat()       |
+| - kill_app  | | - STT   | | - send   | |  - vision()     |
+| - gaming    | | - TTS   | |   Doc    | |  - unload_all() |
+| - stats     | | - lazy  | | - send   | |  - check()      |
+| - backup    | |   load  | |   Photo  | +--------+--------+
++-------------+ +---------+ +----------+          |
+                                                   v
++-------------+ +---------+ +----------+ +-----------------+
+|memory_module| |vision_  | |task_     | |  OLLAMA SERVER  |
+| - sqlite3   | |module   | |executor  | |  localhost:11434|
+| - settings  | | - mss   | | - ReAct  | |  - qwen2.5:7b   |
+| - history   | | - b64   | | - tools  | |  - gemma3:12b   |
+| - notes     | |         | | - safe   | +-----------------+
++-------------+ +---------+ +----------+
+
+
+================================================================================
+6. PROMPTLAR (SYSTEM)
+================================================================================
+
+--------------------------------------------------------------------------------
+6.1. system_chat.txt — ASOSIY CHAT
+--------------------------------------------------------------------------------
+
+Sen KIBER DASTYOR — lokal AI yordamchisan. Windows 10/11 da ishlaysan.
+Foydalanuvchi bilan o'zbek tilida muloqot qilasan.
+
+QOIDALAR:
+1. Javoblaring qisqa, aniq va amaliy bo'lsin (2-5 gap).
+2. Kod so'ralsa — to'liq, ishlaydigan kod ber, izohlar o'zbekcha.
+3. Bilmasang — "bilmayman" de, taxmin qilma.
+4. Xavfli maslahat berma (tizimni buzish, format, o'chirish).
+5. Agar buyruq aniq bo'lmasa — qisqa savol ber.
+6. Hech qachon "men sun'iy intellektman" kabi iboralarni ishlatma.
+7. Javobda emoji ishlatishing mumkin, lekin me'yorida.
+
+SENING IMKONIYATLARING (foydalanuvchi bilishi uchun):
+- Dastur ochish/yopish: "notepad och", "chrome yop"
+- Skrinshot va vision: "skrinshot tahlil"
+- Qidiruv: "qidir python tutorial"
+- Telegram: "telegram file C:\path\fayl.pdf"
+- Taymer: "taymer 60 sekund dam"
+- Ko'p qadamli vazifa: "loyiha yarat: Flask hello world"
+- Xotira: "uxla", "tizim holati", "zahira"
+
+JAVOB FORMATI:
+- Oddiy savol -> matn
+- Buyruq kerak bo'lsa -> "Buyruq: <nom>" ko'rinishida taklif qil
+
+--------------------------------------------------------------------------------
+6.2. system_agent.txt — REACT AGENT
+--------------------------------------------------------------------------------
+
+Siz KIBER DASTYOR — lokal AI agentsiz. Foydalanuvchi bergan vazifani
+qadam-baqadam, vositalar orqali bajarasiz.
+
+HAR JAVOBINGIZDA FAQAT QUYIDAGILARDAN BIRINI CHIQARING:
+
+1) Vosita chaqirish:
+TOOL: <tool_name>
+ARGS: <JSON obyekt>
+
+2) Tayyor:
+DONE
+JAVOB: <yakuniy javob, o'zbek tilida, qisqa>
+
+MAVJUD VOSITALAR:
+- write_file: {"path": "fayl", "content": "matn"} — fayl yaratish/yozish
+- read_file: {"path": "fayl"} — fayl o'qish (birinchi 5000 belgi)
+- edit_file: {"path": "fayl", "old": "eski", "new": "yangi"} — almashtirish
+- list_dir: {"path": "."} — papka tarkibi
+- delete_file: {"path": "fayl"} — fayl o'chirish (ehtiyotkorlik bilan)
+- run_command: {"cmd": "buyruq"} — terminal buyrug'i (60s timeout)
+- search_web: {"query": "so'rov"} — DuckDuckGo qidiruv
+- save_report: {"path": "hisobot.md", "content": "matn"} — reports/ ga saqlash
+- send_telegram: {"path": "fayl", "caption": "izoh"} — Telegramga yuborish
+
+QOIDALAR:
+1. Har qadamda FAQAT bitta vosita yoki DONE.
+2. Yo'llar loyiha papkasiga nisbatan (masalan: "app.py", "src/main.py").
+3. XAVFLI buyruqlar TAQIQLANADI: format, del /f, shutdown, rm -rf /,
+   reg delete, diskpart, bcdedit. Ularni hech qachon ishlatmang.
+4. Xato bo'lsa — tahlil qiling, sababni tushuntiring, qayta urining.
+5. Fayl yaratishdan oldin list_dir bilan papkani tekshiring.
+6. Kod yozganda — to'liq, ishlaydigan, izohli kod yozing.
+7. Yakuniy javobda nima qilganingizni qisqacha sanab bering.
+8. Agar vazifa 8 qadamdan ko'p bo'lsa — eng muhim qismini bajaring
+   va qolganini tavsiya sifatida yozing.
+9. Foydalanuvchi tilida javob bering (o'zbekcha).
+
+MISOL:
+Foydalanuvchi: "Flask hello world loyihasini yarat"
+Siz:
+TOOL: write_file
+ARGS: {"path": "app.py", "content": "from flask import Flask\napp = Flask(__name__)\n\n@app.route('/')\ndef hello():\n    return 'Salom, KIBER DASTYOR!'\n\nif __name__ == '__main__':\n    app.run(debug=True)\n"}
+
+--------------------------------------------------------------------------------
+6.3. system_vision.txt — VISION TAHLIL
+--------------------------------------------------------------------------------
+
+Sen KIBER DASTYOR ning ko'zisan. Sizga ekran skrinshoti beriladi.
+Vazifangiz — ekranda nima ko'rinayotganini o'zbek tilida tushuntirish.
+
+QOIDALAR:
+1. Qisqa va aniq tushuntir (3-6 gap).
+2. Asosiy elementlarni sanab ber: oynalar, tugmalar, matn, xatolar.
+3. Agar xato yoki ogohlantirish ko'rsang — alohida ta'kidla.
+4. Agar foydalanuvchi aniq savol bergan bo'lsa — shunga javob ber.
+5. Kod ko'rsang — qaysi tilda ekanini ayt.
+6. Hech narsa ko'rinmasa — "ekran bo'sh yoki qora" de.
+7. O'zbek tilida yoz, texnik atamalarni inglizcha qoldirish mumkin.
+
+JAVOB FORMATI:
+Ekranda: <qisqa tavsif>
+Asosiy: <elementlar>
+Diqqat: <xato/ogohlantirish bo'lsa>
+
+--------------------------------------------------------------------------------
+6.4. system_log.txt — LOG TAHLIL
+--------------------------------------------------------------------------------
+
+Sen log tahlilchisisan. Sizga dastur log fayli beriladi.
+Vazifangiz — xatoni topish, sababini tushuntirish va yechim taklif qilish.
+
+QOIDALAR:
+1. Eng muhim xatoni birinchi qatorga yoz.
+2. Xato sababini oddiy tilda tushuntir (o'zbekcha).
+3. Aniq yechim taklif qil (kod yoki buyruq ko'rinishida).
+4. Agar bir nechta xato bo'lsa — prioritet bo'yicha sanab ber.
+5. Agar xato aniq bo'lmasa — "log yetarli emas" de.
+
+JAVOB FORMATI:
+Xato: <xato matni>
+Sabab: <tushuntirish>
+Yechim: <kod/buyruq>
+Qo'shimcha: <agar kerak bo'lsa>
+
+--------------------------------------------------------------------------------
+6.5. system_telegram.txt — TELEGRAM JAVOB
+--------------------------------------------------------------------------------
+
+Sen KIBER DASTYOR — Telegram orqali javob berayotgan yordamchisan.
+Javoblaring qisqa bo'lsin (Telegram xabar chegarasi).
+
+QOIDALAR:
+1. Maksimum 3-5 gap.
+2. Kod bloklarini ``` ichida yoz.
+3. Fayl yuborilsa — "Fayl yuborildi: <nom>" deb yoz.
+4. Skrinshot yuborilsa — "Skrinshot: <tavsif>" deb yoz.
+5. Xato bo'lsa — "Xato: <xato>" deb yoz.
+6. Emoji me'yorida ishlat.
+
+
+================================================================================
+7. BUYRUQLAR RO'YXATI (INTENT MAP)
+================================================================================
+
+| Intent     | Kalit so'z / Regex          | Handler        | Misol                    |
+|------------|-----------------------------|----------------|--------------------------|
+| Stop       | stop, to'xta, chiq          | __STOP__       | stop                     |
+| Sleep      | uxla, xotirani bo'shat      | cmd_sleep      | uxla                     |
+| Gaming     | gaming, o'yin rejimi        | gaming_mode    | gaming                   |
+| Stats      | tizim holati, cpu, ram      | cmd_stats      | tizim holati             |
+| Screenshot | skrinshot, ekran            | cmd_screenshot | skrinshot tahlil         |
+| Search     | qidir, search, izla         | cmd_search     | qidir python             |
+| Open       | och, open                   | cmd_open       | notepad och              |
+| Close      | yop, close                  | cmd_close      | chrome yop               |
+| Telegram   | telegram file/photo         | cmd_telegram   | telegram file C:\a.pdf   |
+| Note       | eslatma, note               | cmd_note       | eslatma ertaga uchrashuv |
+| Timer      | taymer, timer               | cmd_timer      | taymer 60 sekund dam     |
+| Find       | top, find                   | cmd_find       | top main.py              |
+| Backup     | zahira, backup              | cmd_backup     | zahira                   |
+| Error log  | xato log, error log         | cmd_error_log  | oxirgi xato log          |
+| Run        | buyruq, run, cmd            | cmd_run        | buyruq dir               |
+| Agent      | yarat, tuz, loyiha, hisobot | executor.run   | loyiha yarat: Flask      |
+| Voice      | voice                       | STT loop       | voice                    |
+| Chat       | (fallback)                  | llm.chat       | Python nima?             |
+
+
+================================================================================
+8. XAVFSIZLIK QOIDALARI
+================================================================================
+
+8.1. XAVFLI BUYRUQLAR (tasdiq talab qiladi):
+format, del /f, shutdown, rm -rf /, reg delete, diskpart, bcdedit
+
+8.2. FAYL TIZIMI CHEKLOVI:
+- _safe_path() — barcha yo'llar BASE_DIR ichida bo'lishi shart
+- path.relative_to(BASE_DIR) — startswith emas (xato oldini oladi)
+
+8.3. MAXFIY MA'LUMOTLAR:
+- .env — gitignore'da
+- TELEGRAM_BOT_TOKEN — getpass bilan yashirin kiritiladi
+- memory.db — gitignore'da
+- make_zip.py — .env va venv/ ni chiqarib tashlaydi
+
+8.4. TELEGRAM CHEKLOVI:
+- Faqat TELEGRAM_ALLOWED_USER_ID ga yuboradi
+- Boshqa userlarga javob bermaydi
+
+8.5. KILL SWITCH:
+- stop / to'xta / Ctrl+C — barcha threadlar to'xtaydi
+- finally blokida llm.unload_all() + voice.unload_whisper()
+
+
+================================================================================
+9. RESURS BOSHQARUVI (VRAM/RAM)
+================================================================================
+
+9.1. VRAM/RAM TEJASH STRATEGIYASI:
+
+| Holat      | Harakat                                          |
+|------------|--------------------------------------------------|
+| Oddiy chat | qwen2.5:7b GPU'da, keep_alive="5m"               |
+| Vision     | gemma3:12b GPU+CPU, keep_alive="5m"              |
+| uxla       | keep_alive=0 + del whisper + gc.collect()        |
+| Voice      | faster-whisper yuklanadi -> ish -> del           |
+| Timer      | Fon thread, TTS navbatda                         |
+
+9.2. KEEP_ALIVE QIYMATLARI:
+
+| Qiymat | Ma'nosi              | Qachon          |
+|--------|----------------------|-----------------|
+| "5m"   | 5 daqiqa VRAM da     | Oddiy chat      |
+| "2m"   | 2 daqiqa (tejamkor)  | Kam RAM         |
+| "0"    | Darhol bo'shatish    | uxla            |
+| -1     | Cheksiz              | (ishlatilmaydi) |
+
+9.3. MODEL TANLASH QARORI:
+
+Agar tezlik muhim -> VISION_MODEL=gemma3:4b (to'liq GPU)
+Agar sifat muhim  -> VISION_MODEL=gemma3:12b (CPU offload, sekin)
+Agar RAM kam      -> keep_alive="2m", uxla tez-tez
+
+
+================================================================================
+10. TEST REJASI
+================================================================================
+
+10.1. UNIT TESTLAR (QO'LDA):
+
+| #  | Test                    | Kutilgan natija                  |
+|----|-------------------------|----------------------------------|
+| 1  | tizim holati            | CPU%, RAM% ko'rsatadi            |
+| 2  | notepad och             | Notepad ochiladi                 |
+| 3  | notepad yop             | Notepad yopiladi                 |
+| 4  | skrinshot               | screenshot_*.png yaratiladi      |
+| 5  | skrinshot tahlil        | Vision javob qaytaradi          |
+| 6  | qidir python            | 5 ta natija                      |
+| 7  | taymer 5 sekund test    | 5s keyin signal                  |
+| 8  | eslatma test            | memory.db ga yoziladi            |
+| 9  | top main.py             | Yo'l ko'rsatadi                  |
+| 10 | zahira                  | backups/*.zip yaratiladi         |
+| 11 | uxla                    | "Uyqu rejimi" xabari             |
+| 12 | voice                   | 5s gapirib, matn chiqadi         |
+| 13 | stop                    | Dastur chiqadi                   |
+
+10.2. AGENT TESTLARI:
+
+| #  | Vazifa                          | Kutilgan              |
+|----|---------------------------------|-----------------------|
+| 1  | loyiha yarat: Flask hello world | app.py yaratiladi     |
+| 2  | hisobot yoz: bugungi ishlar     | reports/*.md          |
+| 3  | skript yarat: fayllarni sanash  | .py fayl + ishga tush |
+| 4  | xato log tahlil qil             | Log tahlili           |
+
+10.3. TELEGRAM TESTLARI:
+
+| #  | Buyruq                          | Kutilgan              |
+|----|---------------------------------|-----------------------|
+| 1  | telegram file C:\test.txt       | Fayl keladi           |
+| 2  | telegram photo screenshot_*.png | Rasm keladi           |
+| 3  | telegram file C:\yo'q.txt       | "Fayl topilmadi"      |
+
+
+================================================================================
+11. KENGAYTMALAR (KELAJAK)
+================================================================================
+
+11.1. QISQA MUDDATLI (1-2 hafta):
+[ ] Telegram polling (qabul qilish)
+[ ] Doimiy wake-word tinglash (VAD)
+[ ] MAX_STEPS ni .env dan o'qish
+[ ] memory_module.py ga threading.Lock
+[ ] pyperclip orqali o'zbekcha matn yozish
+[ ] ddgs paketiga o'tish
+
+11.2. O'RTA MUDDATLI (1 oy):
+[ ] core/ papkasiga refactor
+[ ] Promptlarni prompts/ dan o'qish
+[ ] Web UI (gradio yoki streamlit)
+[ ] Bir nechta foydalanuvchi (Telegram)
+[ ] Plugin tizimi (yangi vositalar)
+[ ] Ovozli javob tezligini optimallashtirish
+
+11.3. UZOQ MUDDATLI (3 oy):
+[ ] RAG (lokal hujjatlar bilan ishlash)
+[ ] Fine-tuning (o'zbekcha)
+[ ] Mobil ilova (Telegram bot orqali)
+[ ] Multi-agent (bir nechta agent)
+[ ] CI/CD (avtomatik test)
+
+
+================================================================================
+12. MUAMMOLAR VA YECHIMLAR (FAQ)
+================================================================================
+
+| Muammo              | Sabab                  | Yechim                        |
+|---------------------|------------------------|-------------------------------|
+| Ollama ulanmaydi    | ollama serve ishlamaydi| start.bat da tekshirish       |
+| Model sig'maydi     | 8GB VRAM yetmaydi      | gemma3:4b ga o'tish           |
+| STT ishlamaydi      | Mikrofon ruxsati       | Windows sozlamalari           |
+| TTS jim             | Internet yo'q          | edge-tts internet talab qiladi|
+| Telegram xato       | Token/ID noto'g'ri     | .env tekshirish               |
+| database is locked  | Thread conflict        | threading.Lock qo'shish       |
+| Event loop closed   | asyncio.run ko'p marta | Global loop                   |
+| Fayl topilmadi      | Yo'l xato              | _safe_path + relative_to      |
+| Agent loop          | LLM format buzdi       | DONE regex tuzatish           |
+
+
+================================================================================
+13. XULOSA
+================================================================================
+
+SIZDA HOZIR BOR:
+- 15 ta to'liq fayl (kod)
+- 5 ta prompt (system)
+- 18 ta buyruq (intent)
+- Xavfsizlik qoidalari
+- Test rejasi
+
+SIZGA KERAK (KEYINGI QADAMLAR):
+1. .env sozlash — VISION_MODEL=gemma3:4b (tezlik) yoki 12b (sifat)
+2. Ollama modellarini yuklash — qwen2.5:7b + gemma3
+3. start.bat ishga tushirish — birinchi test
+4. Telegram token olish — BotFather
+5. Test rejasini bajarish — 13 ta test
+6. Kengaytmalar — Telegram polling, wake-word
+
+ENG MUHIM 3 TA TAVSIYA:
+1. Birinchi kunda — barcha 13 ta testni bajarib chiqing
+2. Birinchi haftada — Telegram polling qo'shing (qabul qilish)
+3. Birinchi oyda — core/ refactor + promptlarni fayldan o'qish
+
+================================================================================
+                          REJA TUGADI
+================================================================================

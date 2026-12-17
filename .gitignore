@@ -1,0 +1,9 @@
+.env
+memory.db
+venv/
+__pycache__/
+*.pyc
+logs/
+backups/
+screenshots/
+*.zip
