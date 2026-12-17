@@ -10,7 +10,8 @@ def ask(label, default=""):
 
 print("KIBER DASTYOR sozlamalari")
 ollama = ask("Ollama host", "http://127.0.0.1:11434")
-chat = ask("Chat modeli", "qwen2.5:7b")
+chat = ask("Chat modeli", "gemma3:12b")
+agent = ask("Agent modeli", "gemma3:12b")
 vision = ask("Vision modeli", "gemma3:4b")
 keep = ask("Keep alive", "5m")
 token = getpass("Telegram bot token (bo'sh qoldirish mumkin): ").strip()
@@ -22,6 +23,7 @@ ENV.write_text(
     "\n".join([
         f"OLLAMA_HOST={ollama}",
         f"CHAT_MODEL={chat}",
+        f"AGENT_MODEL={agent}",
         f"VISION_MODEL={vision}",
         f"KEEP_ALIVE={keep}",
         "MAX_STEPS=8",

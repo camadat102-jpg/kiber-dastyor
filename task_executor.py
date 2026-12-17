@@ -3,7 +3,7 @@ import re
 from pathlib import Path
 from ddgs import DDGS
 from ollama_client import chat
-from config import BASE_DIR, MAX_STEPS
+from config import BASE_DIR, MAX_STEPS, AGENT_MODEL
 
 def safe_path(relative):
     requested = (BASE_DIR / relative).resolve()
@@ -24,8 +24,12 @@ def run_agent(task):
     messages = [{"role": "system", "content": system},
                 {"role": "user", "content": task}]
     for _ in range(MAX_STEPS):
-        reply = chat(messages)
-        tool_match = re.search(r"TOOL:\s*(\w+)\s*\nARGS:\s*(\{.*?\})", reply, re.S)
+        reply = chat(messages, model=AGENT_MODEL)
+        tool_match = re.search(
+            r"TOOL:\s*([A-Za-z_][\w]*)\s*\n\s*ARGS:\s*(\{.*?\})(?:\s*$|\s*\n)",
+            reply,
+            re.S,
+        )
         if "DONE" in reply:
             return reply.split("JAVOB:", 1)[-1].strip() if "JAVOB:" in reply else reply
         if not tool_match:
