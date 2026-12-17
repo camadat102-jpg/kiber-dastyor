@@ -15,6 +15,8 @@ vision = ask("Vision modeli", "gemma3:4b")
 keep = ask("Keep alive", "5m")
 token = getpass("Telegram bot token (bo'sh qoldirish mumkin): ").strip()
 allowed = ask("Telegram allowed user ID", "")
+tg_api_id = ask("Telegram API ID", "")
+tg_api_hash = getpass("Telegram API HASH (bo'sh qoldirish mumkin): ").strip()
 
 ENV.write_text(
     "\n".join([
@@ -25,6 +27,8 @@ ENV.write_text(
         "MAX_STEPS=8",
         f"TELEGRAM_BOT_TOKEN={token}",
         f"TELEGRAM_ALLOWED_USER_ID={allowed}",
+        f"TG_API_ID={tg_api_id}",
+        f"TG_API_HASH={tg_api_hash}",
         "",
     ]),
     encoding="utf-8",
