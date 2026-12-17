@@ -1,5 +1,6 @@
 import re
 import sys
+import time
 from config import BASE_DIR
 import memory_module
 import ollama_client
@@ -92,6 +93,10 @@ def main():
             memory_module.add_history("assistant", str(answer))
             if answer == "__STOP__":
                 break
+    except EOFError:
+        print("PowerShell/terminal stdin mavjud emas. osstp bilan to'xtating.")
+        while True:
+            time.sleep(1)
     except KeyboardInterrupt:
         print("\nTo'xtatildi.")
     finally:
