@@ -1,12 +1,13 @@
 import re
 import sys
 import time
+import threading
 from config import BASE_DIR
 import memory_module
 import ollama_client
 from system_control import stats, open_app, close_app, timer, backup_project, find_file
 from vision_module import screenshot, image_b64
-from telegram_module import send_document, send_photo
+from telegram_module import send_document, send_photo, poll_updates
 from task_executor import run_agent, search_web
 
 SYSTEM_CHAT = (
@@ -81,6 +82,12 @@ def handle(text):
 
 def main():
     memory_module.init_db()
+    telegram_thread = threading.Thread(
+        target=lambda: poll_updates(handle),
+        name="telegram-poller",
+        daemon=True,
+    )
+    telegram_thread.start()
     print("KIBER DASTYOR tayyor. chiqish uchun 'stop' deb yozing.")
     try:
         while True:
