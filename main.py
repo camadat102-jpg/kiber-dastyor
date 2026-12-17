@@ -25,7 +25,7 @@ def handle(text):
         return "Uyqu rejimi — Ollama modellari bo'shatildi"
     if low in {"tizim holati", "cpu", "ram"}:
         return stats()
-    if re.search(r"\b(notepad|calculator|chrome)\b.*\och", low):
+    if re.search(r"\b(notepad|calculator|chrome)\b.*\boch\b", low):
         name = "notepad" if "notepad" in low else ("calculator" if "calculator" in low else "chrome")
         return open_app(name)
     if re.search(r"\b(notepad|calculator|chrome)\b.*\b(yop|close)\b", low):
@@ -44,7 +44,7 @@ def handle(text):
         query = re.sub(r"^(qidir|search|izla)\s*", "", text, flags=re.I)
         return search_web(query)
     if low.startswith("taymer ") or low.startswith("timer "):
-        match = re.search(r"(\\d+)", low)
+        match = re.search(r"(\d+)", low)
         if not match:
             return "Sekund miqdorini kiriting: taymer 30 sekund dam"
         return timer(int(match.group(1)))
